@@ -1,7 +1,6 @@
 import numpy as np
-from scipy.ndimage import median_filter, convolve
+from scipy.ndimage import median_filter, convolve, correlate1d
 from skfuzzy.cluster import cmeans
-import time
 
 def gaussian_kernel(size: int, sigma: float) -> np.ndarray:
     """
@@ -98,6 +97,26 @@ def trapezoid_fuzzy_membership(x, a, b, c, d):
 
     return np.clip(y, 0, 1)
 
+def gaussian_smooth_1d(X, size=11, sigma=1.5):
+    """
+    Apply seperable Gaussian smoothing using two 1D convolutions.
+    """
+
+    # Generate 1D Gaussian kernel
+    ax = np.arange(-(size // 2), size // 2 + 1, dtype=np.float64)
+
+    kernel = np.exp(-(ax ** 2) / (2 * sigma ** 2))
+
+    # Normalize kernel
+    kernel /= np.sum(kernel)
+
+    # Vertical convolution
+    temp = correlate1d(X, kernel, axis=0, mode="reflect")
+
+    # Horizontal convolution
+    result = correlate1d(temp, kernel, axis=1, mode="reflect")
+
+    return result
 
 def fuzzy_thresholding(X:np.ndarray, nth:int, w:int) -> np.ndarray:
     """
@@ -121,8 +140,11 @@ def fuzzy_thresholding(X:np.ndarray, nth:int, w:int) -> np.ndarray:
     X = X / norma
 
     # Apply Gaussian smoothing
-    h = gaussian_kernel(11, 1.5)
-    gX = smooth_function(h, X)
+    gX = gaussian_smooth_1d(X, size=11, sigma=1.5)
+
+    # Old Fuzzy C-means clustering
+    # data = gX.flatten()[np.newaxis, :]
+    # cntr, u, _, _, _, iterations, fpc = cmeans(data, nth, 2, error=1e-5, maxiter=100)
 
     # Flatten all smoothed image pixels
     flat = gX.ravel()
@@ -139,49 +161,60 @@ def fuzzy_thresholding(X:np.ndarray, nth:int, w:int) -> np.ndarray:
     # Prepare the sampled data for FCM
     data = flat[indices].reshape(1, -1)
 
-    print(f"Original pixels: {flat.size:,}")
-    print(f"Sampled pixels: {data.shape[1]:,}")
-
-    start_fcm = time.perf_counter()
-
     cntr, u, _, _, _, iterations, fpc = cmeans(data, nth, 2, error=1e-5, maxiter=100, seed=42)
-    
-    fcm_time = time.perf_counter() - start_fcm
-
-    print(f"FCM TIME: {fcm_time:.3f} seconds")
-    print(f"FCM ITERATIONS: {iterations}")
-    print(f"CLUSTER CENTRES: {np.sort(cntr.flatten())}")
 
     Xfcm = np.sort(cntr.flatten())
 
     max_gX = np.max(gX)
     min_gX = np.min(gX)
 
-    Xtrap3 = np.zeros((X.shape[0], X.shape[1], nth))
+    # Process membership classes individually to reduce memory allocation
+
+    best_membership = None
+    Y = np.ones(X.shape, dtype=np.intp)
 
     for imax in range(nth):
-        if imax == 0: # first cluster
+
+        # Preserve original membership parameters
+        if imax == 0:
             a1 = a2 = min_gX
             a3 = Xfcm[0]
             a4 = Xfcm[1]
-        elif imax == nth - 1: # last cluster
+
+        elif imax == nth -1:
             a1 = Xfcm[-2]
             a2 = Xfcm[-1]
             a3 = a4 = max_gX
+
         else:
             a1 = Xfcm[imax - 1]
             a2 = a3 = Xfcm[imax]
             a4 = Xfcm[imax + 1]
 
-        Xtrap = trapezoid_fuzzy_membership(X, a1, a2, a3, a4)
-        Xtrap3[:, :, imax] = Xtrap
+        # Calculate membership for current class
+        membership = trapezoid_fuzzy_membership(X, a1, a2, a3, a4)
 
-    medXtrap3 = np.zeros_like(Xtrap3)
-    for ii in range(nth):
-        medXtrap3[:, :, ii] = median_filter(Xtrap3[:, :, ii], size=(w, w),
-                                    mode='constant', cval=0.0)
+        # Immediately apply median filtering
+        filtered = median_filter(membership, size=(w,w), mode="constant", cval=0.0)
 
-    Y = np.argmax(medXtrap3, axis=2) + 1 # Axis 2 is the third dimension; +1 to match the index as in Matlab
-    Y = Y * (Y > 0) + (Y == 0)
+        del membership
+
+        # Initialize using first class
+        if best_membership is None:
+
+            best_membership = filtered
+
+        else:
+
+            # Preserve original argmax behaviour
+            better = ((filtered > best_membership) | (np.isnan(filtered) & ~np.isnan(best_membership)))
+
+            best_membership[better] = filtered[better]
+
+            Y[better] = imax + 1
+
+            del better
+
+        del filtered
 
     return Y

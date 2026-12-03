@@ -188,7 +188,7 @@ class BiomarkerAnalyzer:
 
             # Aggregate all links
             bsplinedPoints_pix = (bsplinedPoints / pix2mm).astype(int)
-            bsplinedPath = [np.ravel_multi_index(point, image_shape) for point in bsplinedPoints_pix]
+            bsplinedPath = np.ravel_multi_index((bsplinedPoints_pix[:, 0], bsplinedPoints_pix[:, 1]), image_shape).tolist()
             bsplinedRows, bsplinedCols = [arr * pix2mm for arr in np.unravel_index(bsplinedPath, image_shape)]
             smoothed_links.append(Link(
                 path=bsplinedPath,
@@ -203,31 +203,47 @@ class BiomarkerAnalyzer:
     @staticmethod
     def _compute_soam(points):
         """
-        Compute SOAM from evenly-spaced 'x' and 'y' points, 
-        as summed turning angle per resampled arc length.
-        This is the current in-use function to compute SOAM.
+        Vectorized Sum of Angles Metric (SOAM).
         """
         if points.shape[0] < 3:
             return 0.0
 
-        segment_lengths = np.linalg.norm(np.diff(points, axis=0), axis=1)
+        # Calculate all segment vectors once
+        segments = np.diff(points, axis=0)
+
+        # Calculate all segment lengths
+        segment_lengths = np.linalg.norm(segments, axis=1)
+
         arc_length = np.sum(segment_lengths)
+
         if arc_length <= 0:
             return 0.0
 
         eps = np.finfo(float).eps
-        total_angle = 0.0
-        for j in range(1, points.shape[0] - 1):
-            v1 = points[j] - points[j - 1]
-            v2 = points[j + 1] - points[j]
-            denom = np.linalg.norm(v1) * np.linalg.norm(v2)
-            if denom <= eps:
-                continue
 
-            cos_theta = np.clip(np.dot(v1, v2) / denom, -1, 1)
-            total_angle += np.arccos(cos_theta)
+        # Consecutive segment vectors
+        v1 = segments[:-1]
+        v2 = segments[1:]
 
-        return total_angle / arc_length
+        # Vectorized denominator
+        denom = (segment_lengths[:-1] * segment_lengths[1:])
+
+        # Exclude zero-length segments
+        valid = denom > eps
+
+        if not np.any(valid):
+            return 0.0
+
+        # Calculate all dot products
+        dot_products = np.sum(v1 * v2, axis=1)
+
+        # Calculate all valid cosines
+        cos_theta = np.clip(dot_products[valid] / denom[valid], -1.0, 1.0)
+
+        # Calculate and sum all turning angles
+        total_angle = np.sum(np.arccos(cos_theta))
+
+        return float(total_angle / arc_length)
 
     @staticmethod
     def _compute_pwaoc(vesselX, vesselY, pix2mm):
@@ -544,25 +560,34 @@ class BiomarkerAnalyzer:
 
         # Diameter metrics (output: μm)
         radius_map = distance_transform_edt(binary > 0)
-        diameter_map = radius_map * 2
 
-        # all_sampled_diameters: the original per-pixel diameter maps, per_link_mean_diameters: one mean per link to match Matlab's metrics link.diameter = mean(diameterMeasurements)
-        all_sampled_diameters = []   
+        # Convert radius to diameter in-place
+        radius_map *= 2
+
+        # Flatten for direct pixel indexing
+        diameter_flat = radius_map.ravel()
+
+        all_sampled_diameters = []
         per_link_mean_diameters = []
-        img_shape = (Nx, Ny)
 
         for link in links:
+
             indices = np.asarray(link.path, dtype=int)
+
             if indices.size == 0:
                 continue
 
-            rows, cols = np.unravel_index(indices, img_shape)
-            vals = diameter_map[rows, cols]
-            all_sampled_diameters.extend(vals)
-            if vals.size > 0:
-                per_link_mean_diameters.append(float(np.mean(vals)))
+            vals = diameter_flat[indices]
 
-        diameters_pix = np.asarray(all_sampled_diameters, dtype=float)
+            all_sampled_diameters.append(vals)
+
+            per_link_mean_diameters.append(float(np.mean(vals)))
+
+        if all_sampled_diameters:
+            diameters_pix = np.concatenate(all_sampled_diameters)
+        else:
+            diameters_pix = np.empty(0, dtype=float)
+        
         diameters_um = diameters_pix * pix_size_mm * 1000.0
         canvas.vessel_diameters_um = diameters_um
 
@@ -660,8 +685,12 @@ class BiomarkerAnalyzer:
                         if rows < 2 or cols < 2:
                             break
 
-                        # Reshape to half of current size
-                        shrunk_img = current_img.reshape(rows // 2, 2, cols // 2, 2).max(axis=(1, 3))
+                        # Optimized Boolen box-counting reduction
+                        shrunk_img = np.logical_or(current_img[::2, ::2], current_img[1::2, ::2])
+
+                        np.logical_or(shrunk_img, current_img[::2, 1::2], out=shrunk_img)
+
+                        np.logical_or(shrunk_img, current_img[1::2, 1::2], out=shrunk_img)
 
                         # Shrink image with smaller box_size first but keep it excluded from regression calculation
                         if i < exponent_start:
@@ -698,19 +727,23 @@ class BiomarkerAnalyzer:
             if indices.size < 2:
                 continue
 
-            rows, cols = np.unravel_index(indices, image_shape)
-            coords = np.column_stack((rows, cols)).astype(float)
+            # Reuse previously calculated vessel length
+            arc_length = link.pixLength
 
-            diffs = np.diff(coords, axis=0)
-            arc_length = np.sum(np.linalg.norm(diffs, axis=1))
+            # Only retrieve the first and last coordinates
+            rows, cols = np.unravel_index(indices[[0, -1]], image_shape)
 
-            start_point = coords[0]
-            end_point = coords[-1]
+            start_point = np.array([rows[0], cols[0]], dtype=float)
+
+            end_point = np.array([rows[-1], cols[-1]], dtype=float)
+
             chord_length = np.linalg.norm(start_point - end_point)
 
             if chord_length > 1e-6:
-                tortuosity = arc_length / chord_length
-                tortuosity_list.append(tortuosity)
+
+                tortuisity = arc_length / chord_length
+
+                tortuosity_list.append(tortuisity)
 
         if tortuosity_list:
             mean_tortuosity = np.mean(tortuosity_list)
