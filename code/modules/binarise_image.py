@@ -3,12 +3,15 @@ import numpy as np
 from scipy.ndimage import median_filter
 from modules.resize_image import *
 from modules.fuzzy_thresholding import *
-from modules.frangi_2Dfilter import *
+from modules.frangi_1Dfilter import *
 from modules.jerman_2Dfilter import *
 from PIL import Image, ImageTk
 from modules.change_status import *
 import cv2
 import os
+from modules.manual_vessel import apply_manual_vessels
+import json
+import weakref
 
 def binarise_image(canvas: Canvas, display:bool=True):
     """
@@ -39,7 +42,7 @@ def binarise_image(canvas: Canvas, display:bool=True):
             'correctionconst1': 0.8,
             'correctionconst2': 15
         }
-        img = frangi_2Dfilter(img, opts)
+        img = frangi_1Dfilter(img, opts)
 
     if canvas.jerman_bool.get():
         sigmas_str = canvas.jerman_sigmas.get()
@@ -48,6 +51,7 @@ def binarise_image(canvas: Canvas, display:bool=True):
 
     # --- Always use Fuzzy Means ---
     nth = 2
+
     binary_image = fuzzy_thresholding(img, nth, 3)-1
 
     # --- Convert to 255 (white vessels) and 0 (black background) ---
@@ -56,9 +60,45 @@ def binarise_image(canvas: Canvas, display:bool=True):
     bright_label = 1  # Since we are using nth=2, we expect labels to be [0, 1] where 1 is the brighter cluster.
     binary_image = np.where(binary_image == bright_label, 255, 0).astype(np.uint8)
 
+    # Keep automatic mask for the editor preview
+    preview_automatic_mask = binary_image
+
+    # --- Manual Vessel Correction ---
+    corrections = getattr(canvas, "manual_vessel_corrections", [])
+
+    source_ref = getattr(canvas, "manual_vessel_source", lambda: None)
+
+    automatic_binary_image = None
+
+    # Prevent corrections from being applied
+    # to a different image
+    if source_ref() is not canvas.original_img:
+
+        corrections = []
+
+        canvas.manual_vessel_corrections = []
+        canvas.manual_vessel_source = lambda: None
+
+    if corrections:
+
+        print("Applying manual vessel corrections...")
+
+        automatic_binary_image = binary_image
+
+        binary_image = apply_manual_vessels(binary_image,corrections)
+
+        print(f"Applied {len(corrections)} corrections.")
+
     # --- Store result back to canvas ---
     canvas.binary_image = binary_image
     canvas.inverted_image = binary_image.copy()
+
+    # Store automatic mask for overlay preview
+    canvas.manual_vessel_preview = (
+        weakref.ref(canvas.original_img),
+        canvas.img_type_var.get(),
+        preview_automatic_mask
+    )
 
     # --- Display binarised image ---
     display_binarised_image(canvas, binary_image)
@@ -68,6 +108,19 @@ def binarise_image(canvas: Canvas, display:bool=True):
     curr_idx = len([f for f in os.listdir(os.path.join(canvas.current_save_folder, "images")) if f'{image_identifier}_Binarymask' in f])
     img_path = os.path.join(canvas.current_save_folder, "images", f"{image_identifier}_Binarymask_{curr_idx}.png")
     cv2.imwrite(img_path, binary_image)
+
+    if automatic_binary_image is not None:
+
+        audit_folder = os.path.join(canvas.current_save_folder, "manual_corrections")
+
+        os.makedirs(audit_folder, exist_ok=True)
+
+        name = os.path.splitext(os.path.basename(img_path))[0]
+
+        cv2.imwrite(os.path.join(audit_folder, name + "_automatic.png"), automatic_binary_image)
+
+        with open(os.path.join(audit_folder, name + "_annotations.json"), "w") as f:
+            json.dump( corrections, f,indent=2)
 
 def display_binarised_image(canvas: Canvas, image: np.ndarray):
     """Render a binarized image preview onto the GUI canvas."""

@@ -38,8 +38,6 @@ def hessian_filter(I: np.ndarray, sigma: float = 1) -> tuple[np.ndarray, np.ndar
 
     return Dxx, Dxy, Dyy
 
-
-
 def eig2im(Dxx: np.ndarray, Dxy: np.ndarray, Dyy: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """
     Compute eigenvalues and eigenvectors of the 2D Hessian matrix at each pixel.
@@ -86,8 +84,6 @@ def eig2im(Dxx: np.ndarray, Dxy: np.ndarray, Dyy: np.ndarray) -> tuple[np.ndarra
     Y = np.where(aeig1 > aeig2, v2y, v1y)
 
     return X, Y, m2, m1
-
-
 
 def frangi_2Dfilter(X: np.ndarray, opts: dict) -> np.ndarray:
     """

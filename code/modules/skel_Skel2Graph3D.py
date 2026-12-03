@@ -1,5 +1,6 @@
 import numpy as np
 from scipy.ndimage import label
+from numba import njit
 
 def pk_get_nh_idx(img, indices):
     """
@@ -65,47 +66,39 @@ def pk_get_nh(img, indices):
 
     return nhood
 
-def pk_follow_link(skel2, nodes, curr_node_cluster_idx, curr_node_idx, can_idx, cans, c2n):
-    """
-    Returns the path from the current node and its current canal voxel neighbor to another node
-    (endpoint or not).
+@njit(cache=True)
+def _follow_link_fast(skel2_flat, start_voxel, can_idx, cans, c2n):
+    path = [start_voxel]
 
-    Inputs: 
-        - skel2 [np.ndarray]: skeletonized image with identified node clusters (clusters have unique id [2, inf],
-          all 1s are canal voxels, and all 0s are background voxels)
-        - nodes [list[node_cluster]]: list of all node_clusters in the network
-        - curr_node_cluster_idx [int]: index of the current node cluster
-        - curr_node_idx [int]: index of the current voxel in the current node cluster
-        - can_idx [int]: current canal voxel index
-        - cans [np.ndarray or list]: canal voxel connections
-        - c2n [np.ndarray or list]: mapping from canal voxel index to neighbor canal index
-    """
-    path = []
-    ep = 0
+    while True:
 
-    # ensure int
-    path.append(int(nodes[curr_node_cluster_idx].nodes_idx[curr_node_idx]))
-
-    done = False
-    while not done:
         next_cand = int(c2n[can_idx] - 1)
-        cand = int(cans[next_cand][1])
+        cand = int(cans[next_cand, 1])
 
-        # switch to other canal voxel neighbor
+        # Switch to the other neighboring pixel
         if cand == path[-1]:
-            cand = int(cans[next_cand][2])
+            cand = int(cans[next_cand, 2])
 
-        if skel2.flat[cand] > 1:
-            path.append(int(can_idx))
-            path.append(int(cand))
-            n_idx = int(skel2.flat[cand] - 2)
+        # Check whether we reached another node
+        if skel2_flat[cand] > 1:
 
-            ep = int(nodes[n_idx].ep)
-            done = True
+            path.append(can_idx)
+            path.append(cand)
 
-        else:
-            path.append(int(can_idx))
-            can_idx = int(cand)
+            n_idx = int(skel2_flat[cand]) - 2
+
+            return path, n_idx
+
+        # Continue following the vessel
+        path.append(can_idx)
+        can_idx = cand
+
+def pk_follow_link(skel2, nodes, curr_node_cluster_idx, curr_node_idx, can_idx, cans, c2n):
+    start_voxel = int(nodes[curr_node_cluster_idx].nodes_idx[curr_node_idx])
+
+    path, n_idx = _follow_link_fast(skel2.ravel(), start_voxel, int(can_idx), cans, c2n)
+
+    ep = int(nodes[n_idx].ep)
 
     return (path, n_idx, ep)
 
@@ -176,6 +169,24 @@ def unpad_indices(indices, padded_shape):
 
     return np.ravel_multi_index((x, y, z), (ux, uy, uz))
 
+def group_nonzero_labels(labelimg_flat):
+    foreground = np.flatnonzero(labelimg_flat)
+
+    if foreground.size == 0:
+        return {}
+
+    order = foreground[np.argsort(labelimg_flat[foreground], kind="stable")]
+
+    sorted_labels = labelimg_flat[order]
+
+    split_points = np.flatnonzero(np.diff(sorted_labels)) + 1
+
+    groups = np.split(order, split_points)
+
+    unique_labels = np.unique(sorted_labels)
+
+    return dict(zip(unique_labels, groups))
+
 def skel2graph3d(skel, thr=0):
     """Convert a padded 2D/3D skeleton mask into node and link graph structures."""
 
@@ -192,7 +203,7 @@ def skel2graph3d(skel, thr=0):
     lm_flat = lm.ravel()
 
     skel_flat = skel.ravel()
-    skel2 = skel.astype(np.uint16)
+    skel2 = skel.astype(np.int64)
     skel2_flat = skel2.ravel()
 
     # foreground voxels
@@ -200,9 +211,22 @@ def skel2graph3d(skel, thr=0):
     if list_canal.size == 0:
         return [], []
 
-    # full neighborhood
-    nh = pk_get_nh(skel, list_canal)         # bool matrix (N,27)
-    nhi = pk_get_nh_idx(skel, list_canal)    # int matrix (N,27)
+    # Optimized neighborhood calculation
+    if d == 3:
+        # Single-slice skeleton with depth padding
+        offsets = np.array([dx * h * d + dy * d for dx in (-1, 0, 1) for dy in (-1, 0 ,1)], dtype=np.int64)
+
+        nhi = list_canal[:, None] + offsets
+        nh = skel_flat[nhi].astype(bool)
+
+        center_idx = 4
+
+    else: 
+        # Original implementation for actual 3D images
+        nh = pk_get_nh(skel, list_canal)
+        nhi = pk_get_nh_idx(skel, list_canal)
+
+        center_idx = 13
 
     # degree (#neighbors - 1)
     deg = nh.sum(axis=1)
@@ -212,19 +236,25 @@ def skel2graph3d(skel, thr=0):
     ep = list_canal[deg == 2]
     cans = list_canal[deg == 3]
 
-    # Compute canal neighbors (same as original)
+    # Optimized canal neighbor calculation
     if cans.size > 0:
-        cnh = pk_get_nh(skel, cans)
-        cnh_idx = pk_get_nh_idx(skel, cans)
 
-        # remove center
-        cnh = np.delete(cnh, 13, axis=1)
-        cnh_idx = np.delete(cnh_idx, 13, axis=1)
+        # Reuse previously calculated neighborhoods
+        canal_rows = deg == 3
 
-        # keep only neighbors where cnh == True
+        cnh = nh[canal_rows]
+        cnh_idx = nhi[canal_rows]
+
+        # Remove center
+        cnh = np.delete(cnh, center_idx, axis=1)
+        cnh_idx = np.delete(cnh_idx, center_idx, axis=1)
+
+        # Keep valid neighbors
         cand_nb = np.sort(cnh * cnh_idx, axis=1)
         cand_nb = cand_nb[:, -2:]
+
         cans = np.column_stack([cans, cand_nb])
+
     else:
         cans = np.empty((0, 3), dtype=int)
 
@@ -239,14 +269,7 @@ def skel2graph3d(skel, thr=0):
     )
     labelimg_flat = labelimg.ravel()
 
-
-    order = np.argsort(labelimg_flat, kind='stable')
-    sorted_labels = labelimg_flat[order]
-    split_points = np.flatnonzero(np.diff(sorted_labels)) + 1
-    groups = np.split(order, split_points)
-    unique_labels = np.unique(sorted_labels)
-
-    label_to_group = dict(zip(unique_labels, groups))
+    label_to_group = group_nonzero_labels(labelimg_flat)
 
     # build node_cluster objects
     for i in range(n_clusters):
@@ -267,16 +290,10 @@ def skel2graph3d(skel, thr=0):
     )
     labelimg_flat = labelimg.ravel()
 
-    order = np.argsort(labelimg_flat, kind='stable')
-    sorted_labels = labelimg_flat[order]
-    split_points = np.flatnonzero(np.diff(sorted_labels)) + 1
-    groups = np.split(order, split_points)
-    unique_labels = np.unique(sorted_labels)
-
-    label_to_group = dict(zip(unique_labels, groups))
+    label_to_group = group_nonzero_labels(labelimg_flat)
 
     for i in range(n_end):
-        idxs = label_to_group.get(i + 1, np.array([], dtype=int))
+        idxs = label_to_group.get(i + 1, np.array([], dtype=np.int64))
         nc = node_cluster(idxs, 1)
         nc.find_center_mass(skel.shape)
         nc.assign_label(lm)
@@ -292,7 +309,7 @@ def skel2graph3d(skel, thr=0):
 
     # map skeleton voxel → its index in nhi/nh tables
     s2n = np.zeros_like(skel2_flat, dtype=int)
-    s2n[nhi[:, 13]] = np.arange(1, nhi.shape[0] + 1)
+    s2n[nhi[:, center_idx]] = np.arange(1, nhi.shape[0] + 1)
 
     # link building
     link_list = []
@@ -329,7 +346,6 @@ def skel2graph3d(skel, thr=0):
             candidates = candidates[is_canal_voxel[candidates]]
             if candidates.size == 0:
                 continue
-
 
             # follow each canal candidate
             for c in candidates:

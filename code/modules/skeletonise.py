@@ -12,8 +12,6 @@ from tkinter import Canvas
 import matplotlib
 matplotlib.use("Agg")
 from scipy.ndimage import binary_dilation
-import os
-import cv2
 
 def skeletonise(canvas: Canvas, raw_img: np.ndarray, bin_img: np.ndarray, display: bool = True, notify: bool=True):
   """Skeletonize a binary vessel mask, build its graph, and optionally render the result."""
@@ -29,9 +27,6 @@ def skeletonise(canvas: Canvas, raw_img: np.ndarray, bin_img: np.ndarray, displa
 
   # removes branches smaller than twig size
   sk2 = remove_small_objects(sk2, twig_size, connectivity=2)
-
-  # local thickness measurement
-  D = distance_transform_edt(L) * 2
 
   # network analysis
   if np.sum(sk2) == 0:
