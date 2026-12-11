@@ -5,6 +5,29 @@ from concurrent.futures import ThreadPoolExecutor
 
 
 def hessian_filter(I: np.ndarray, sigma: float = 1, I_T=None):
+    """
+    Compute Hessian derivatives using separable Gaussian derivative kernels.
+
+    The 2D Gaussian is separable:
+        G(x, y) = g(x) * g(y)
+
+    The 1D Gaussian and its derivatives are:
+        g0(x) = exp(-x**2 / (2*sigma**2)) / (sqrt(2*pi)*sigma)
+        g1(x) = -(x / sigma**2) * g0(x)
+        g2(x) = (x**2 / sigma**4 - 1 / sigma**2) * g0(x)
+
+    Therefore, the 2D Hessian derivative kernels can be decomposed:
+        DGaussxx = outer(g2, g0)
+        DGaussxy = outer(g1, g1)
+        DGaussyy = outer(g0, g2)
+
+    Applying two consecutive 1D correlations is mathematically
+    equivalent to correlation with the corresponding 2D kernel,
+    subject to floating-point precision.
+
+    The original kernel radius and zero-padding conditions
+    are preserved.
+    """
     # Original kernel radius
     size = int(np.round(3 * sigma))
 

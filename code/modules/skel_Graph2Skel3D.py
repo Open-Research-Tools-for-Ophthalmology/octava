@@ -2,13 +2,15 @@ import numpy as np
 
 def graph2skel3d(nodes, links, y, x, z):
     """
-    Reconstruct a skeleton from its graph.
+    Create a 3D binary skeleton from node and link structures. Similar to the original
+    skeletonized image, but now network is clean
 
-    Optimizations:
-    - Process each active link only once.
-    - Avoid repeated Python list extensions.
-    - Use direct NumPy array indexing.
-    - Preserve the original output shape and dtype.
+    Inputs
+        node [list[dict[Any, Any]]]: list of node structures containing 'idx' and 'links'.
+        link [list[dict[Any, Any]]]: list of link structures containing 'point'.
+        w, l, h [int]: dimensions of the 3D skeletonized image
+
+    Return [np.ndarray]: 3D boolean array representing the reconstructed skeleton.
     """
     skel = np.zeros((y, x, z))
     flat = skel.ravel()

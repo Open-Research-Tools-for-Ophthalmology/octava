@@ -192,8 +192,12 @@ def skel2graph3d(skel, thr=0):
 
     # Guarantee 3D + pad
     original_2d = (skel.ndim == 2)
+
     if original_2d:
         skel = skel[:, :, None]
+
+    # Check the original depth before padding
+    single_slice = (skel.shape[2] == 1)
 
     skel = np.pad(skel, 1, mode="constant")
     w, h, d = skel.shape
@@ -203,7 +207,7 @@ def skel2graph3d(skel, thr=0):
     lm_flat = lm.ravel()
 
     skel_flat = skel.ravel()
-    skel2 = skel.astype(np.int64)
+    skel2 = np.ascontiguousarray(skel, dtype=np.int64)
     skel2_flat = skel2.ravel()
 
     # foreground voxels
@@ -212,8 +216,8 @@ def skel2graph3d(skel, thr=0):
         return [], []
 
     # Optimized neighborhood calculation
-    if d == 3:
-        # Single-slice skeleton with depth padding
+    if single_slice:
+        # Only the central z-plane contains foreground pixels after padding a single-slice skeleton
         offsets = np.array([dx * h * d + dy * d for dx in (-1, 0, 1) for dy in (-1, 0 ,1)], dtype=np.int64)
 
         nhi = list_canal[:, None] + offsets

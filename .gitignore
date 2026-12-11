@@ -20,4 +20,3 @@ gui.spec
 .idea/*
 
 cache.json
-/.venv-fresh

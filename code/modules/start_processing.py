@@ -195,7 +195,6 @@ def start_processing_threaded(canvas: Canvas, batch: bool = False):
 # @param {img_type} str = "Retina", or "Skin", will process FAZ if batch=True and img_type="Retina"
 def start_standard_processing_threaded(canvas: Canvas, batch: bool = False, img_type = "Retina"):
     print(f"Starting {img_type} processing...")
-    print(f"Starting {img_type} processing...")
     if not is_prebinary_enabled(canvas):
         print("Starting Retina binarising...")
         binarise_image(canvas)  # long-running

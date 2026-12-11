@@ -25,7 +25,7 @@ from window_subset_editor import subwindow_subset
 from theme import *
 from gui_config_manager import manager
 import customtkinter as ctk
-from window_manual_vessel import open_manual_vessel
+
 
 def init_advanced_settings(canvas: Canvas):
     """Initialize canvas variables used by the advanced settings UI and pipeline."""
@@ -73,378 +73,356 @@ def close(window, canvas: Canvas):
     window.update()
 
 def relative_to_assets(path: str) -> Path:
-    return ADVANCED_SETTINGS_ASSETS_PATH / path
+  return ADVANCED_SETTINGS_ASSETS_PATH / path
 
 def subwindow1(canvas):
-    is_onh_mode = (
-        hasattr(canvas, "img_type_var")
-        and canvas.img_type_var.get() == "ONH"
-    )
-    window_height = 465 if is_onh_mode else 405
+  is_onh_mode = (
+      hasattr(canvas, "img_type_var")
+      and canvas.img_type_var.get() == "ONH"
+  )
+  window_height = 465 if is_onh_mode else 405
 
-    subwindow = Toplevel()
-    subwindow.title("Advanced Settings")
-    subwindow.iconphoto(False, PhotoImage(file=str(ASSETS_PATH / "favicon.png")))
-    subwindow.geometry(f"360x{window_height}")
-    subwindow.configure(bg = subwindow_bg_colour)
+  subwindow = Toplevel()
+  subwindow.title("Advanced Settings")
+  subwindow.iconphoto(False, PhotoImage(file=str(ASSETS_PATH / "favicon.png")))
+  subwindow.geometry(f"360x{window_height}")
+  subwindow.configure(bg = subwindow_bg_colour)
 
-    large_vessels_var = IntVar(value=0)
-    small_vessels_var = IntVar(value=0)
-    artery_var = IntVar(value=0)
-    veins_var = IntVar(value=0)
-    frangi_bool_var = canvas.frangi_bool
-    frangi_min_var = canvas.frangi_min
-    frangi_max_var = canvas.frangi_max
-    jerman_bool_var = canvas.jerman_bool
-    jerman_sigmas_var = canvas.jerman_sigmas
-    jerman_tau_var = canvas.jerman_tau
-    if is_onh_mode:
-        frangi_bool_var = getattr(canvas, "onh_frangi_bool", canvas.frangi_bool)
-        frangi_min_var = getattr(canvas, "onh_frangi_min", canvas.frangi_min)
-        frangi_max_var = getattr(canvas, "onh_frangi_max", canvas.frangi_max)
-        jerman_bool_var = getattr(canvas, "onh_jerman_bool", canvas.jerman_bool)
-        jerman_sigmas_var = getattr(canvas, "onh_jerman_sigmas", canvas.jerman_sigmas)
-        jerman_tau_var = getattr(canvas, "onh_jerman_tau", canvas.jerman_tau)
+  large_vessels_var = IntVar(value=0)
+  small_vessels_var = IntVar(value=0)
+  artery_var = IntVar(value=0)
+  veins_var = IntVar(value=0)
+  frangi_bool_var = canvas.frangi_bool
+  frangi_min_var = canvas.frangi_min
+  frangi_max_var = canvas.frangi_max
+  jerman_bool_var = canvas.jerman_bool
+  jerman_sigmas_var = canvas.jerman_sigmas
+  jerman_tau_var = canvas.jerman_tau
+  if is_onh_mode:
+      frangi_bool_var = getattr(canvas, "onh_frangi_bool", canvas.frangi_bool)
+      frangi_min_var = getattr(canvas, "onh_frangi_min", canvas.frangi_min)
+      frangi_max_var = getattr(canvas, "onh_frangi_max", canvas.frangi_max)
+      jerman_bool_var = getattr(canvas, "onh_jerman_bool", canvas.jerman_bool)
+      jerman_sigmas_var = getattr(canvas, "onh_jerman_sigmas", canvas.jerman_sigmas)
+      jerman_tau_var = getattr(canvas, "onh_jerman_tau", canvas.jerman_tau)
 
-    subcanvas1 = Canvas(
-        subwindow,
-        bg = subwindow_bg_colour,
-        height = window_height,
-        width = 360,
-        bd = 0,
-        highlightthickness = 0,
-        relief = "ridge"
-    )
-    subcanvas1.place(x = 0, y = 0)
+  subcanvas1 = Canvas(
+      subwindow,
+      bg = subwindow_bg_colour,
+      height = window_height,
+      width = 360,
+      bd = 0,
+      highlightthickness = 0,
+      relief = "ridge"
+  )
+  subcanvas1.place(x = 0, y = 0)
 
-    subcanvas1.create_rectangle( 30, 35, 330, 240, fill="#FBE3D6", outline=text_colour)
-
-
-    subcanvas1.create_text(
-        45.0,
-        50.0,
-        anchor="nw",
-        text="Filters",
-        fill="#10203F",
-        font=("Roboto", 14 * -1, "bold")
-    )
-
-    # med filter
-    med_filt_checkbox = Checkbutton(
-        subwindow,
-        text="Med filter",
-        variable=canvas.med_filt_bool,
-        bg=subwindow_bg_colour,
-        fg=text_colour,
-        font=("Roboto", 14 * -1)
-    )
-    med_filt_checkbox.place(
-        x=40.0,
-        y=70.0
-    )
-
-    # kernel size Spinbox
-    subcanvas1.create_text(
-        170.0,
-        75.0,
-        anchor="nw",
-        text="Kernel size",
-        fill="#10203F",
-        font=("Roboto", 14 * -1)
-    )
-    kernel_size_spinbox = Spinbox(
-        subwindow,
-        from_=1,
-        to=100,
-        width=3,
-        textvariable=canvas.kernel_size,
-        bg=subwindow_bg_colour,
-        fg=text_colour,
-        font=("Roboto", 12 * -1),
-        bd=0.5,                # removes the border thickness
-        highlightthickness=0,  # removes the focus highlight border
-    )
-    kernel_size_spinbox.place(
-        x=250.0,
-        y=75.0
-    )
-
-    # twig size Spinbox
-    subcanvas1.create_text(
-        48.0,
-        100.0,
-        anchor="nw",
-        text="Twig size",
-        fill="#10203F",
-        font=("Roboto", 14 * -1)
-    )
-    twig_size_spinbox = Spinbox(
-        subwindow,
-        from_=0,
-        to=30,
-        width=3,
-        textvariable=canvas.twig_size,
-        bg=subwindow_bg_colour,
-        fg=text_colour,
-        font=("Roboto", 12 * -1),
-        bd=0.5,                # removes the border thickness
-        highlightthickness=0,  # removes the focus highlight border
-    )
-    twig_size_spinbox.place(
-        x=118.0,
-        y=100.0
-    )
-
-    # frangi filter
-    frangi_filt_checkbox = Checkbutton(
-        subwindow,
-        text="Frangi filter",
-        variable=frangi_bool_var,
-        bg=subwindow_bg_colour,
-        fg="#10203F",
-        font=("Roboto", 14 * -1)
-    )
-    frangi_filt_checkbox.place(
-        x=40.0,
-        y=125.0
-    )
-
-    # frangi min Spinbox
-    subcanvas1.create_text(
-        170.0,
-        130.0,
-        anchor="nw",
-        text="Min",
-        fill="#10203F",
-        font=("Roboto", 14 * -1)
-    )
-    frangi_min_spinbox = Spinbox(
-        subwindow,
-        from_=1,
-        to=10,
-        width=2,
-        textvariable=frangi_min_var,
-        bg=subwindow_bg_colour,
-        fg=text_colour,
-        font=("Roboto", 12 * -1),
-        bd=0.5,                # removes the border thickness
-        highlightthickness=0,  # removes the focus highlight border
-    )
-    frangi_min_spinbox.place(
-        x=210.0,
-        y=130.0
-    )
-
-    # frangi max Spinbox
-    subcanvas1.create_text(
-        170.0,
-        155.0,
-        anchor="nw",
-        text="Max",
-        fill="#10203F",
-        font=("Roboto", 14 * -1)
-    )
-    frangi_max_spinbox = Spinbox(
-        subwindow,
-        from_=1,
-        to=10,
-        width=2,
-        textvariable=frangi_max_var,
-        bg=subwindow_bg_colour,
-        fg=text_colour,
-        font=("Roboto", 12 * -1),
-        bd=0.5,                # removes the border thickness
-        highlightthickness=0,  # removes the focus highlight border
-    )
-    frangi_max_spinbox.place(
-        x=210.0,
-        y=155.0
-    )
-
-    # Jerman filter
-    jerman_filt_checkbox = Checkbutton(
-        subwindow,
-        text="Jerman filter",
-        variable=jerman_bool_var,
-        bg=subwindow_bg_colour,
-        fg="#10203F",
-        font=("Roboto", 14 * -1)
-    )
-    jerman_filt_checkbox.place(
-        x=40.0,
-        y=180.0
-    )
-
-    jerman_sigmas_label = subcanvas1.create_text(
-        155.0,
-        185.0,
-        anchor="nw",
-        text="Sigmas",
-        fill="#10203F",
-        font=("Roboto", 14 * -1)
-    )
-    jerman_sigmas_entry = Entry(
-        subwindow,
-        textvariable=jerman_sigmas_var,
-        bg=subwindow_bg_colour,
-        fg=text_colour,
-        font=("Roboto", 12 * -1),
-        bd=0.5,
-        highlightthickness=0,
-        width=10
-    )
-    jerman_sigmas_entry.place(
-        x=210.0,
-        y=185.0
-    )
-
-    jerman_tau_label = subcanvas1.create_text(
-        170.0,
-        210.0,
-        anchor="nw",
-        text="Tau",
-        fill="#10203F",
-        font=("Roboto", 14 * -1)
-    )
-    jerman_tau_spinbox = Spinbox(
-        subwindow,
-        from_=0.5,
-        to=1.0,
-        increment=0.05,
-        width=5,
-        textvariable=jerman_tau_var,
-        bg=subwindow_bg_colour,
-        fg=text_colour,
-        font=("Roboto", 12 * -1),
-        bd=0.5,
-        highlightthickness=0,
-    )
-    jerman_tau_spinbox.place(
-        x=210.0,
-        y=210.0
-    )
-
-    button1 = ctk.CTkButton(subwindow, text="Image Subset",
-                            command=lambda: subwindow_subset(canvas),
-                            width=300,height=45,
-                            font=("Roboto", 14 * -1),
-                            text_color=text_colour,
-                            fg_color=button_yellow_colour,
-                            corner_radius=6,border_width=1,
-                            hover_color=button_yellow_hover,
-        border_color=button_border_colour  )
-    button1.place(x=30, y=265)
+  subcanvas1.create_rectangle( 30, 35, 330, 240, fill="#FBE3D6", outline=text_colour)
 
 
-    if is_onh_mode and hasattr(canvas, "onh_large_vessel_threshold_um"):
-        subcanvas1.create_text(
-            45.0,
-            340.0,
-            anchor="nw",
-            text="ONH Settings",
-            fill="#10203F",
-            font=("Roboto", 14 * -1, "bold")
-        )
+  subcanvas1.create_text(
+      45.0,
+      50.0,
+      anchor="nw",
+      text="Filters",
+      fill="#10203F",
+      font=("Roboto", 14 * -1, "bold")
+  )
 
-        subcanvas1.create_text(
-            45.0,
-            358.0,
-            anchor="nw",
-            text="Large vessel threshold (um)",
-            fill="#10203F",
-            font=("Roboto", 14 * -1)
-        )
+  # med filter
+  med_filt_checkbox = Checkbutton(
+      subwindow,
+      text="Med filter",
+      variable=canvas.med_filt_bool,
+      bg=subwindow_bg_colour,
+      fg=text_colour,
+      font=("Roboto", 14 * -1)
+  )
+  med_filt_checkbox.place(
+      x=40.0,
+      y=70.0
+  )
 
-        onh_large_threshold_spinbox = Spinbox(
-            subwindow,
-            from_=30,
-            to=200,
-            increment=5,
-            width=4,
-            textvariable=canvas.onh_large_vessel_threshold_um,
-            bg=subwindow_bg_colour,
-            fg=text_colour,
-            font=("Roboto", 12 * -1),
-            bd=0.5,
-            highlightthickness=0,
-        )
-        onh_large_threshold_spinbox.place(
-            x=250.0,
-            y=340.0
-        )
-    # else:
-        # subcanvas1.create_text(
-        #     45.0,
-        #     274.0,
-        #     anchor="nw",
-        #     text="Additional Segmentation Settings",
-        #     fill="#10203F",
-        #     font=("Roboto", 14 * -1, "bold")
-        # )
+  # kernel size Spinbox
+  subcanvas1.create_text(
+      170.0,
+      75.0,
+      anchor="nw",
+      text="Kernel size",
+      fill="#10203F",
+      font=("Roboto", 14 * -1)
+  )
+  kernel_size_spinbox = Spinbox(
+      subwindow,
+      from_=1,
+      to=100,
+      width=3,
+      textvariable=canvas.kernel_size,
+      bg=subwindow_bg_colour,
+      fg=text_colour,
+      font=("Roboto", 12 * -1),
+      bd=0.5,                # removes the border thickness
+      highlightthickness=0,  # removes the focus highlight border
+  )
+  kernel_size_spinbox.place(
+      x=250.0,
+      y=75.0
+  )
 
-        # # large vessels checkbox
-        # large_vessels_checkbox = Checkbutton(
-        #     subwindow,
-        #     text="Large vessels (Retina, ONH only)",
-        #     variable=large_vessels_var,
-        #     bg=subwindow_bg_colour,
-        #     fg=text_colour,
-        #     font=("Roboto", 14 * -1)
-        # )
-        # large_vessels_checkbox.place(
-        #     x=40.0,
-        #     y=310.0
-        # )
+  # twig size Spinbox
+  subcanvas1.create_text(
+      48.0,
+      100.0,
+      anchor="nw",
+      text="Twig size",
+      fill="#10203F",
+      font=("Roboto", 14 * -1)
+  )
+  twig_size_spinbox = Spinbox(
+      subwindow,
+      from_=0,
+      to=30,
+      width=3,
+      textvariable=canvas.twig_size,
+      bg=subwindow_bg_colour,
+      fg=text_colour,
+      font=("Roboto", 12 * -1),
+      bd=0.5,                # removes the border thickness
+      highlightthickness=0,  # removes the focus highlight border
+  )
+  twig_size_spinbox.place(
+      x=118.0,
+      y=100.0
+  )
 
-        # # small vessels checkbox
-        # small_vessels_checkbox = Checkbutton(
-        #     subwindow,
-        #     text="Small vessels (Retina, ONH only)",
-        #     variable=small_vessels_var,
-        #     bg=subwindow_bg_colour,
-        #     fg=text_colour,
-        #     font=("Roboto", 14 * -1)
-        # )
-        # small_vessels_checkbox.place(
-        #     x=40.0,
-        #     y=340.0
-        # )
+  # frangi filter
+  frangi_filt_checkbox = Checkbutton(
+      subwindow,
+      text="Frangi filter",
+      variable=frangi_bool_var,
+      bg=subwindow_bg_colour,
+      fg="#10203F",
+      font=("Roboto", 14 * -1)
+  )
+  frangi_filt_checkbox.place(
+      x=40.0,
+      y=125.0
+  )
 
-    #close
-    button_close = ctk.CTkButton(subwindow, text="Close",
-                            command=lambda: close(subwindow, canvas),
-                            width=300,height=45,
-                            font=("Roboto", 14 * -1),
-                            text_color=text_colour,
-                            fg_color=button_blue_colour,
-                            corner_radius=6,border_width=1,
-                            hover_color=button_blue_hover,
-        border_color=button_border_colour  )
+  # frangi min Spinbox
+  subcanvas1.create_text(
+      170.0,
+      130.0,
+      anchor="nw",
+      text="Min",
+      fill="#10203F",
+      font=("Roboto", 14 * -1)
+  )
+  frangi_min_spinbox = Spinbox(
+      subwindow,
+      from_=1,
+      to=10,
+      width=2,
+      textvariable=frangi_min_var,
+      bg=subwindow_bg_colour,
+      fg=text_colour,
+      font=("Roboto", 12 * -1),
+      bd=0.5,                # removes the border thickness
+      highlightthickness=0,  # removes the focus highlight border
+  )
+  frangi_min_spinbox.place(
+      x=210.0,
+      y=130.0
+  )
 
-    close_y = 400 if is_onh_mode else 320
-    button_close.place(x=30, y=close_y)
+  # frangi max Spinbox
+  subcanvas1.create_text(
+      170.0,
+      155.0,
+      anchor="nw",
+      text="Max",
+      fill="#10203F",
+      font=("Roboto", 14 * -1)
+  )
+  frangi_max_spinbox = Spinbox(
+      subwindow,
+      from_=1,
+      to=10,
+      width=2,
+      textvariable=frangi_max_var,
+      bg=subwindow_bg_colour,
+      fg=text_colour,
+      font=("Roboto", 12 * -1),
+      bd=0.5,                # removes the border thickness
+      highlightthickness=0,  # removes the focus highlight border
+  )
+  frangi_max_spinbox.place(
+      x=210.0,
+      y=155.0
+  )
 
-    if not is_onh_mode:
-        subwindow.geometry(f"360x{window_height + 50}")
+  # Jerman filter
+  jerman_filt_checkbox = Checkbutton(
+      subwindow,
+      text="Jerman filter",
+      variable=jerman_bool_var,
+      bg=subwindow_bg_colour,
+      fg="#10203F",
+      font=("Roboto", 14 * -1)
+  )
+  jerman_filt_checkbox.place(
+      x=40.0,
+      y=180.0
+  )
 
-        subcanvas1.configure(height=window_height + 50)
+  jerman_sigmas_label = subcanvas1.create_text(
+      155.0,
+      185.0,
+      anchor="nw",
+      text="Sigmas",
+      fill="#10203F",
+      font=("Roboto", 14 * -1)
+  )
+  jerman_sigmas_entry = Entry(
+      subwindow,
+      textvariable=jerman_sigmas_var,
+      bg=subwindow_bg_colour,
+      fg=text_colour,
+      font=("Roboto", 12 * -1),
+      bd=0.5,
+      highlightthickness=0,
+      width=10
+  )
+  jerman_sigmas_entry.place(
+      x=210.0,
+      y=185.0
+  )
 
-        button_manual = ctk.CTkButton(
-            subwindow,
-            text="Manual Vessel Correction",
-            command=lambda: open_manual_vessel(canvas),
-            width=300,
-            height=35,
-            font=("Roboto", 14 * -1),
-            text_color=text_colour,
-            fg_color=button_blue_colour,
-            hover_color=button_blue_hover,
-            corner_radius=6,
-            border_width=1,
-            border_color=button_border_colour
-        )
+  jerman_tau_label = subcanvas1.create_text(
+      170.0,
+      210.0,
+      anchor="nw",
+      text="Tau",
+      fill="#10203F",
+      font=("Roboto", 14 * -1)
+  )
+  jerman_tau_spinbox = Spinbox(
+      subwindow,
+      from_=0.5,
+      to=1.0,
+      increment=0.05,
+      width=5,
+      textvariable=jerman_tau_var,
+      bg=subwindow_bg_colour,
+      fg=text_colour,
+      font=("Roboto", 12 * -1),
+      bd=0.5,
+      highlightthickness=0,
+  )
+  jerman_tau_spinbox.place(
+      x=210.0,
+      y=210.0
+  )
 
-        button_manual.place(x=30, y=375)
+  button1 = ctk.CTkButton(subwindow, text="Image Subset",
+                          command=lambda: subwindow_subset(canvas),
+                          width=300,height=45,
+                          font=("Roboto", 14 * -1),
+                          text_color=text_colour,
+                          fg_color=button_yellow_colour,
+                          corner_radius=6,border_width=1,
+                          hover_color=button_yellow_hover,
+      border_color=button_border_colour  )
+  button1.place(x=30, y=265)
 
-    subwindow.resizable(False, False)
-    return subwindow
+
+  if is_onh_mode and hasattr(canvas, "onh_large_vessel_threshold_um"):
+      subcanvas1.create_text(
+          45.0,
+          340.0,
+          anchor="nw",
+          text="ONH Settings",
+          fill="#10203F",
+          font=("Roboto", 14 * -1, "bold")
+      )
+
+      subcanvas1.create_text(
+          45.0,
+          358.0,
+          anchor="nw",
+          text="Large vessel threshold (um)",
+          fill="#10203F",
+          font=("Roboto", 14 * -1)
+      )
+
+      onh_large_threshold_spinbox = Spinbox(
+          subwindow,
+          from_=30,
+          to=200,
+          increment=5,
+          width=4,
+          textvariable=canvas.onh_large_vessel_threshold_um,
+          bg=subwindow_bg_colour,
+          fg=text_colour,
+          font=("Roboto", 12 * -1),
+          bd=0.5,
+          highlightthickness=0,
+      )
+      onh_large_threshold_spinbox.place(
+          x=250.0,
+          y=340.0
+      )
+  # else:
+      # subcanvas1.create_text(
+      #     45.0,
+      #     274.0,
+      #     anchor="nw",
+      #     text="Additional Segmentation Settings",
+      #     fill="#10203F",
+      #     font=("Roboto", 14 * -1, "bold")
+      # )
+
+      # # large vessels checkbox
+      # large_vessels_checkbox = Checkbutton(
+      #     subwindow,
+      #     text="Large vessels (Retina, ONH only)",
+      #     variable=large_vessels_var,
+      #     bg=subwindow_bg_colour,
+      #     fg=text_colour,
+      #     font=("Roboto", 14 * -1)
+      # )
+      # large_vessels_checkbox.place(
+      #     x=40.0,
+      #     y=310.0
+      # )
+
+      # # small vessels checkbox
+      # small_vessels_checkbox = Checkbutton(
+      #     subwindow,
+      #     text="Small vessels (Retina, ONH only)",
+      #     variable=small_vessels_var,
+      #     bg=subwindow_bg_colour,
+      #     fg=text_colour,
+      #     font=("Roboto", 14 * -1)
+      # )
+      # small_vessels_checkbox.place(
+      #     x=40.0,
+      #     y=340.0
+      # )
+
+  #close
+  button_close = ctk.CTkButton(subwindow, text="Close",
+                          command=lambda: close(subwindow, canvas),
+                          width=300,height=45,
+                          font=("Roboto", 14 * -1),
+                          text_color=text_colour,
+                          fg_color=button_blue_colour,
+                          corner_radius=6,border_width=1,
+                          hover_color=button_blue_hover,
+      border_color=button_border_colour  )
+
+  close_y = 400 if is_onh_mode else 320
+  button_close.place(x=30, y=close_y)
+
+  subwindow.resizable(False, False)
+  return subwindow

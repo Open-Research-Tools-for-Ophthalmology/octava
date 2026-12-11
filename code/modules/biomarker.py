@@ -203,7 +203,9 @@ class BiomarkerAnalyzer:
     @staticmethod
     def _compute_soam(points):
         """
-        Vectorized Sum of Angles Metric (SOAM).
+        Compute SOAM from evenly-spaced 'x' and 'y' points,
+        as summed turning angle per resampled arc length.
+        This is the current in-use function to compute SOAM.
         """
         if points.shape[0] < 3:
             return 0.0
@@ -248,7 +250,7 @@ class BiomarkerAnalyzer:
     @staticmethod
     def _compute_pwaoc(vesselX, vesselY, pix2mm):
         """
-        Compute PWAOC tortuosity metrics for one vessel centerline.
+        Compute PWAOC tortuisity metrics for one vessel centerline.
         This is the current function used to compute PWAOC metrics.
         Previously contained SOAM calculation but was removed due redundancy.
         """
