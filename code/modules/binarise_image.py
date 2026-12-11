@@ -3,7 +3,7 @@ import numpy as np
 from scipy.ndimage import median_filter
 from modules.resize_image import *
 from modules.fuzzy_thresholding import *
-from modules.frangi_2Dfilter import *
+from modules.frangi_1Dfilter import *
 from modules.jerman_2Dfilter import *
 from PIL import Image, ImageTk
 from modules.change_status import *
@@ -39,7 +39,7 @@ def binarise_image(canvas: Canvas, display:bool=True):
             'correctionconst1': 0.8,
             'correctionconst2': 15
         }
-        img = frangi_2Dfilter(img, opts)
+        img = frangi_1Dfilter(img, opts)
 
     if canvas.jerman_bool.get():
         sigmas_str = canvas.jerman_sigmas.get()

@@ -12,8 +12,6 @@ from tkinter import Canvas
 import matplotlib
 matplotlib.use("Agg")
 from scipy.ndimage import binary_dilation
-import os
-import cv2
 
 def skeletonise(canvas: Canvas, raw_img: np.ndarray, bin_img: np.ndarray, display: bool = True, notify: bool=True):
   """Skeletonize a binary vessel mask, build its graph, and optionally render the result."""
@@ -29,9 +27,6 @@ def skeletonise(canvas: Canvas, raw_img: np.ndarray, bin_img: np.ndarray, displa
 
   # removes branches smaller than twig size
   sk2 = remove_small_objects(sk2, twig_size, connectivity=2)
-
-  # local thickness measurement
-  D = distance_transform_edt(L) * 2
 
   # network analysis
   if np.sum(sk2) == 0:
@@ -53,41 +48,36 @@ def skeletonise(canvas: Canvas, raw_img: np.ndarray, bin_img: np.ndarray, displa
       end_graph2skel = time.time()
       print("Time for graph2skel:", end_graph2skel - start_graph2skel)
 
-      # one rebuild to get initial wl_new
+      # Rebuild the graph after the initial reconstruction
       nodes, links = skel2graph3d(skel, 0)
-      wl_new = sum([len(n.links) for n in nodes])
+      wl_new = sum(len(n.links) for n in nodes)
 
-      # iterate until stable (throttle expensive skel2graph rebuild)
+      # Iterate until the network link count stabilises
       start_loop = time.time()
 
-      rebuild_every = 4   # only rebuild graph every N iterations
-      max_iters = 30      # safety guard
-
+      max_iters = 30
       iter_i = 0
-      prev_pixels = np.count_nonzero(skel)
 
       while (wl_new != wl) and (iter_i < max_iters):
-        wl = wl_new
-        iter_i += 1
 
-        skel = graph2skel3d(nodes, links, y, x, 1)
+          wl = wl_new
+          iter_i += 1
 
-        # cheap convergence check to avoid rebuilding graph too often
-        curr_pixels = np.count_nonzero(skel)
-        if curr_pixels == prev_pixels:
-          break
-        prev_pixels = curr_pixels
+          # Reconstruct the skeleton using the latest graph
+          skel = graph2skel3d(nodes, links, y, x, 1)
 
-        # rebuild graph only occasionally
-        if (iter_i % rebuild_every) == 0:
+          # Rebuild the graph after every reconstruction
           nodes, links = skel2graph3d(skel, 0)
-          wl_new = sum([len(n.links) for n in nodes])
 
-      # final rebuild to keep nodes/links consistent with final skeleton
-      nodes, links = skel2graph3d(skel, 0)
-      wl_new = sum([len(n.links) for n in nodes])
+          # Recalculate the network link count
+          wl_new = sum(len(n.links) for n in nodes)
+
+      if iter_i == max_iters and wl_new != wl:
+          print("Warning: Skeleton cleaning reached iteration limit.")
 
       end_loop = time.time()
+
+      print("Cleaning iterations:", iter_i)
       print("Time in cleaning loop:", end_loop - start_loop)
 
   # save to canvas

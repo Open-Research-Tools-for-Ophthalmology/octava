@@ -203,6 +203,7 @@ def start_standard_processing_threaded(canvas: Canvas, batch: bool = False, img_
 
     # display = not batch  # only display skeleton in single image mode
     display = True
+    # Original OCTAVA skeletonization function
     skeletonise(canvas, canvas.original_img, canvas.binary_image, display=display)
     print("Skeletonisation completed.")
     if abort_if_requested(canvas, batch): return
