@@ -201,73 +201,73 @@ def start_standard_processing_threaded(canvas: Canvas, batch: bool = False, img_
         print("Binarisation completed. Starting skeletonisation...")
         if abort_if_requested(canvas, batch): return
 
-    # display = not batch  # only display skeleton in single image mode
-    display = True
-    skeletonise(canvas, canvas.original_img, canvas.binary_image, display=display)
-    print("Skeletonisation completed.")
-    if abort_if_requested(canvas, batch): return
+    # # display = not batch  # only display skeleton in single image mode
+    # display = True
+    # skeletonise(canvas, canvas.original_img, canvas.binary_image, display=display)
+    # print("Skeletonisation completed.")
+    # if abort_if_requested(canvas, batch): return
 
-    BiomarkerAnalyzer.process(canvas)
+    # BiomarkerAnalyzer.process(canvas)
 
-    # Refresh histogram on main thread
-    def refresh_histogram_ui():
-        """Refresh and persist the vessel-diameter histogram from the latest measurements."""
-        if hasattr(canvas, "hist_plotter"):
-            # Always update both datasets; display whichever mode is active
-            image_type = str(canvas.img_type_var.get())
-            diameters   = getattr(canvas, "vessel_diameters_um", [])
-            tortuosity  = getattr(canvas, "vessel_tortuosity", [])
-            hist_mode   = getattr(canvas, "_hist_mode", "diameter")
-            tort_bin    = float(getattr(canvas, "tort_bin_size_var", type("_", (), {"get": lambda s: 0.1})()).get())
-            diam_bin    = int(canvas.bin_size_var.get())
+    # # Refresh histogram on main thread
+    # def refresh_histogram_ui():
+    #     """Refresh and persist the vessel-diameter histogram from the latest measurements."""
+    #     if hasattr(canvas, "hist_plotter"):
+    #         # Always update both datasets; display whichever mode is active
+    #         image_type = str(canvas.img_type_var.get())
+    #         diameters   = getattr(canvas, "vessel_diameters_um", [])
+    #         tortuosity  = getattr(canvas, "vessel_tortuosity", [])
+    #         hist_mode   = getattr(canvas, "_hist_mode", "diameter")
+    #         tort_bin    = float(getattr(canvas, "tort_bin_size_var", type("_", (), {"get": lambda s: 0.1})()).get())
+    #         diam_bin    = int(canvas.bin_size_var.get())
 
-            if hist_mode == "tortuosity":
-                canvas.hist_plotter.set_data(tortuosity)
-                canvas.hist_plotter.update_plot(tort_bin)
-            else:
-                canvas.hist_plotter.set_data(diameters)
-                canvas.hist_plotter.update_plot(diam_bin)
+    #         if hist_mode == "tortuosity":
+    #             canvas.hist_plotter.set_data(tortuosity)
+    #             canvas.hist_plotter.update_plot(tort_bin)
+    #         else:
+    #             canvas.hist_plotter.set_data(diameters)
+    #             canvas.hist_plotter.update_plot(diam_bin)
 
-            images_dir = os.path.join(canvas.current_save_folder, "images")
-            os.makedirs(images_dir, exist_ok=True)
+    #         images_dir = os.path.join(canvas.current_save_folder, "images")
+    #         os.makedirs(images_dir, exist_ok=True)
 
-            # Save diameter histogram
-            canvas.hist_plotter.set_data(diameters)
-            canvas.hist_plotter.update_plot(diam_bin)
-            hist_path = os.path.join(images_dir, f"{canvas.FileLabelName}_{image_type}_VDD_Bin{diam_bin}.png")
-            canvas.hist_plotter.save_to_file(hist_path)
+    #         # Save diameter histogram
+    #         canvas.hist_plotter.set_data(diameters)
+    #         canvas.hist_plotter.update_plot(diam_bin)
+    #         hist_path = os.path.join(images_dir, f"{canvas.FileLabelName}_{image_type}_VDD_Bin{diam_bin}.png")
+    #         canvas.hist_plotter.save_to_file(hist_path)
 
-            # Save tortuosity histogram
-            canvas.hist_plotter.set_data(tortuosity)
-            canvas.hist_plotter.update_plot(tort_bin)
-            tort_path = os.path.join(images_dir, f"{canvas.FileLabelName}_{image_type}_Tortuosity_Hist.png")
-            canvas.hist_plotter.save_to_file(tort_path)
+    #         # Save tortuosity histogram
+    #         canvas.hist_plotter.set_data(tortuosity)
+    #         canvas.hist_plotter.update_plot(tort_bin)
+    #         tort_path = os.path.join(images_dir, f"{canvas.FileLabelName}_{image_type}_Tortuosity_Hist.png")
+    #         canvas.hist_plotter.save_to_file(tort_path)
 
-            # Restore to active mode
-            if hist_mode == "tortuosity":
-                canvas.hist_plotter.set_data(tortuosity)
-                canvas.hist_plotter.update_plot(tort_bin)
-            else:
-                canvas.hist_plotter.set_data(diameters)
-                canvas.hist_plotter.update_plot(diam_bin)
+    #         # Restore to active mode
+    #         if hist_mode == "tortuosity":
+    #             canvas.hist_plotter.set_data(tortuosity)
+    #             canvas.hist_plotter.update_plot(tort_bin)
+    #         else:
+    #             canvas.hist_plotter.set_data(diameters)
+    #             canvas.hist_plotter.update_plot(diam_bin)
 
-    canvas.after(0, refresh_histogram_ui)
+    # canvas.after(0, refresh_histogram_ui)
 
-    print("Biomarker analyzer processing completed.")
-    if abort_if_requested(canvas, batch): return
+    # print("Biomarker analyzer processing completed.")
+    # if abort_if_requested(canvas, batch): return
 
-    # Additional processing if batch mode is on
-    if batch and img_type == "Retina" and canvas.bp_segment_faz_var.get() == 1:
-        generate_faz_mask(canvas, batch=True)
-        display_faz_image(canvas)
-        measure_faz(canvas, silent=True)
-        print("FAZ generation and metrics measurement completed.")
-        if abort_if_requested(canvas, batch): return
+    # # Additional processing if batch mode is on
+    # if batch and img_type == "Retina" and canvas.bp_segment_faz_var.get() == 1:
+    #     generate_faz_mask(canvas, batch=True)
+    #     display_faz_image(canvas)
+    #     measure_faz(canvas, silent=True)
+    #     print("FAZ generation and metrics measurement completed.")
+    #     if abort_if_requested(canvas, batch): return
 
-    if is_regional_analysis_enabled(canvas):
-        print("Running regional analysis...")
-        run_regional_analysis(canvas)
-        print("Regional analysis completed.")
+    # if is_regional_analysis_enabled(canvas):
+    #     print("Running regional analysis...")
+    #     run_regional_analysis(canvas)
+    #     print("Regional analysis completed.")
 
     # Switch back to READY if single processing, otherwise return to batch loop
     if abort_if_requested(canvas, batch): return

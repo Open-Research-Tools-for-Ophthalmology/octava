@@ -103,15 +103,20 @@ IMAGE_SIZE_DEFAULTS_MM = {
     "ONH": 4.5,
     "Skin": 3.0,
 }
-FRANGI_MIN_DEFAULTS_MM = {
-    "Retina": 1,
-    "ONH": 1,
-    "Skin": 1,
-}
-FRANGI_MAX_DEFAULTS_MM = {
-    "Retina": 4,
-    "ONH": 4,
-    "Skin": 8,
+# FRANGI_MIN_DEFAULTS_MM = {
+#     "Retina": 1,
+#     "ONH": 1,
+#     "Skin": 1,
+# }
+# FRANGI_MAX_DEFAULTS_MM = {
+#     "Retina": 4,
+#     "ONH": 4,
+#     "Skin": 8,
+# }
+FRANGI_SIGMAS_DEFAULTS_MM = {
+    "Retina": "1, 3",
+    "ONH": "1, 3",
+    "Skin": "1, 3, 5, 7"
 }
 
 init_advanced_settings(canvas)
@@ -139,14 +144,21 @@ def default_settings():
       and canvas.img_type_var.get() == "ONH"
     )
     
+    # params = [
+    #     "frangi_bool", "frangi_min", "frangi_max", 
+    #     "jerman_bool", "jerman_sigmas", "jerman_tau",
+    #     "med_filt_bool", "twig_size", "kernel_size", "prebinary_var"
+    # ]
+
     params = [
-        "frangi_bool", "frangi_min", "frangi_max", 
+        "frangi_bool", "frangi_sigmas", "frangi_blobness", "frangi_contrast",
         "jerman_bool", "jerman_sigmas", "jerman_tau",
         "med_filt_bool", "twig_size", "kernel_size", "prebinary_var"
     ]
     
     for p in params:
-        canvas_attr = f"onh_{p}" if (is_onh_mode and p in ["frangi_bool", "frangi_min", "frangi_max", "jerman_bool", "jerman_sigmas", "jerman_tau"]) else p        
+        # canvas_attr = f"onh_{p}" if (is_onh_mode and p in ["frangi_bool", "frangi_min", "frangi_max", "jerman_bool", "jerman_sigmas", "jerman_tau"]) else p        
+        canvas_attr = f"onh_{p}" if (is_onh_mode and p in ["frangi_bool", "frangi_sigmas", "frangi_blobness", "frangi_contrast"]) else p
         var_object = getattr(canvas, canvas_attr, getattr(canvas, f"{canvas_attr}_var", None))
         
         if var_object and hasattr(var_object, "set"):
@@ -390,17 +402,20 @@ def update_default_settings_for_type(img_type):
         return
 
     image_size_default = IMAGE_SIZE_DEFAULTS_MM.get(img_type)
-    frangi_min_default = FRANGI_MIN_DEFAULTS_MM.get(img_type)
-    frangi_max_default = FRANGI_MAX_DEFAULTS_MM.get(img_type)
+    # frangi_min_default = FRANGI_MIN_DEFAULTS_MM.get(img_type)
+    # frangi_max_default = FRANGI_MAX_DEFAULTS_MM.get(img_type)
+    frangi_sigmas_default = FRANGI_SIGMAS_DEFAULTS_MM.get(img_type)
 
     # Resetting mode-specific defaults
     canvas.image_size_var.set(image_size_default)
-    canvas.frangi_min.set(frangi_min_default) if img_type != "ONH" else canvas.onh_frangi_min.set(frangi_min_default)
-    canvas.frangi_max.set(frangi_max_default) if img_type != "ONH" else canvas.onh_frangi_max.set(frangi_max_default)
+    # canvas.frangi_min.set(frangi_min_default) if img_type != "ONH" else canvas.onh_frangi_min.set(frangi_min_default)
+    # canvas.frangi_max.set(frangi_max_default) if img_type != "ONH" else canvas.onh_frangi_max.set(frangi_max_default)
+    canvas.frangi_sigmas.set(frangi_sigmas_default) if img_type != "ONH" else canvas.onh_frangi_sigmas.set(frangi_sigmas_default)
 
     canvas._previous_img_type = img_type
     canvas._previous_image_size = image_size_default
-    print(f"Updating _previous_img_type to {img_type}, resetting image_size={image_size_default}, frangi_min={frangi_min_default}, frangi_max={frangi_max_default}")
+    # print(f"Updating _previous_img_type to {img_type}, resetting image_size={image_size_default}, frangi_min={frangi_min_default}, frangi_max={frangi_max_default}")
+    print(f"Updating _previous_img_type to {img_type}, resetting image_size={image_size_default}, frangi_sigmas={frangi_sigmas_default}")
 
 def update_optional_buttons_state(*args):
     img_type = canvas.img_type_var.get()

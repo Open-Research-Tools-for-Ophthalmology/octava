@@ -30,16 +30,20 @@ import customtkinter as ctk
 def init_advanced_settings(canvas: Canvas):
     """Initialize canvas variables used by the advanced settings UI and pipeline."""
     canvas.frangi_bool = IntVar(value=manager.config.frangi_bool)
-    canvas.frangi_min = IntVar(value=manager.config.frangi_min)
-    canvas.frangi_max = IntVar(value=manager.config.frangi_max)
+    # canvas.frangi_min = IntVar(value=manager.config.frangi_min)
+    # canvas.frangi_max = IntVar(value=manager.config.frangi_max)
+    canvas.frangi_sigmas = StringVar(value=manager.config.frangi_sigmas)
+    canvas.frangi_blobness = DoubleVar(value=manager.config.frangi_blobness)
+    canvas.frangi_contrast = DoubleVar(value=manager.config.frangi_contrast)
 
     canvas.jerman_bool = IntVar(value=manager.config.jerman_bool)
     canvas.jerman_sigmas = StringVar(value=manager.config.jerman_sigmas)
     canvas.jerman_tau = DoubleVar(value=manager.config.jerman_tau)
 
     canvas.onh_frangi_bool = IntVar(value=manager.config.onh_frangi_bool)
-    canvas.onh_frangi_min = IntVar(value=manager.config.onh_frangi_min)
-    canvas.onh_frangi_max = IntVar(value=manager.config.onh_frangi_max)
+    # canvas.onh_frangi_min = IntVar(value=manager.config.onh_frangi_min)
+    # canvas.onh_frangi_max = IntVar(value=manager.config.onh_frangi_max)
+    canvas.onh_frangi_sigmas = StringVar(value=manager.config.onh_frangi_sigmas)
     canvas.onh_large_vessel_threshold_um = DoubleVar(value=manager.config.onh_large_vessel_threshold_um)
 
     canvas.med_filt_bool = IntVar(value=manager.config.med_filt_bool)
@@ -51,16 +55,18 @@ def init_advanced_settings(canvas: Canvas):
 def close(window, canvas: Canvas):
     """Save the advanced settings to the config manager and close the window."""
     manager.config.frangi_bool = canvas.frangi_bool.get()
-    manager.config.frangi_min = canvas.frangi_min.get()
-    manager.config.frangi_max = canvas.frangi_max.get()
+    # manager.config.frangi_min = canvas.frangi_min.get()
+    # manager.config.frangi_max = canvas.frangi_max.get()
+    manager.config.frangi_sigmas = canvas.frangi_sigmas.get()
 
     manager.config.jerman_bool = canvas.jerman_bool.get()
     manager.config.jerman_sigmas = canvas.jerman_sigmas.get()
     manager.config.jerman_tau = canvas.jerman_tau.get()
 
     manager.config.onh_frangi_bool = canvas.onh_frangi_bool.get()
-    manager.config.onh_frangi_min = canvas.onh_frangi_min.get()
-    manager.config.onh_frangi_max = canvas.onh_frangi_max.get()
+    # manager.config.onh_frangi_min = canvas.onh_frangi_min.get()
+    # manager.config.onh_frangi_max = canvas.onh_frangi_max.get()
+    manager.config.onh_frangi_sigmas = canvas.onh_frangi_sigmas.get()
     manager.config.onh_large_vessel_threshold_um = canvas.onh_large_vessel_threshold_um.get()
 
     manager.config.med_filt_bool = canvas.med_filt_bool.get()
@@ -93,15 +99,21 @@ def subwindow1(canvas):
   artery_var = IntVar(value=0)
   veins_var = IntVar(value=0)
   frangi_bool_var = canvas.frangi_bool
-  frangi_min_var = canvas.frangi_min
-  frangi_max_var = canvas.frangi_max
+  # frangi_min_var = canvas.frangi_min
+  # frangi_max_var = canvas.frangi_max
+  frangi_sigmas_var = canvas.frangi_sigmas
+  frangi_blobness_var = canvas.frangi_blobness
+  frangi_contrast_var = canvas.frangi_contrast
   jerman_bool_var = canvas.jerman_bool
   jerman_sigmas_var = canvas.jerman_sigmas
   jerman_tau_var = canvas.jerman_tau
   if is_onh_mode:
       frangi_bool_var = getattr(canvas, "onh_frangi_bool", canvas.frangi_bool)
-      frangi_min_var = getattr(canvas, "onh_frangi_min", canvas.frangi_min)
-      frangi_max_var = getattr(canvas, "onh_frangi_max", canvas.frangi_max)
+      # frangi_min_var = getattr(canvas, "onh_frangi_min", canvas.frangi_min)
+      # frangi_max_var = getattr(canvas, "onh_frangi_max", canvas.frangi_max)
+      frangi_sigmas_var = getattr(canvas, "onh_frangi_sigmas", canvas.frangi_sigmas)
+      frangi_blobness_var = getattr(canvas, "onh_frangi_blobness", canvas.frangi_blobness)
+      frangi_contrast_var = getattr(canvas, "onh_frangi_contrast", canvas.frangi_contrast)
       jerman_bool_var = getattr(canvas, "onh_jerman_bool", canvas.jerman_bool)
       jerman_sigmas_var = getattr(canvas, "onh_jerman_sigmas", canvas.jerman_sigmas)
       jerman_tau_var = getattr(canvas, "onh_jerman_tau", canvas.jerman_tau)
@@ -210,55 +222,127 @@ def subwindow1(canvas):
   )
 
   # frangi min Spinbox
-  subcanvas1.create_text(
-      170.0,
-      130.0,
-      anchor="nw",
-      text="Min",
-      fill="#10203F",
-      font=("Roboto", 14 * -1)
-  )
-  frangi_min_spinbox = Spinbox(
-      subwindow,
-      from_=1,
-      to=10,
-      width=2,
-      textvariable=frangi_min_var,
-      bg=subwindow_bg_colour,
-      fg=text_colour,
-      font=("Roboto", 12 * -1),
-      bd=0.5,                # removes the border thickness
-      highlightthickness=0,  # removes the focus highlight border
-  )
-  frangi_min_spinbox.place(
-      x=210.0,
-      y=130.0
-  )
+#   subcanvas1.create_text(
+#       170.0,
+#       130.0,
+#       anchor="nw",
+#       text="Min",
+#       fill="#10203F",
+#       font=("Roboto", 14 * -1)
+#   )
+#   frangi_min_spinbox = Spinbox(
+#       subwindow,
+#       from_=1,
+#       to=10,
+#       width=2,
+#       textvariable=frangi_min_var,
+#       bg=subwindow_bg_colour,
+#       fg=text_colour,
+#       font=("Roboto", 12 * -1),
+#       bd=0.5,                # removes the border thickness
+#       highlightthickness=0,  # removes the focus highlight border
+#   )
+#   frangi_min_spinbox.place(
+#       x=210.0,
+#       y=130.0
+#   )
 
   # frangi max Spinbox
-  subcanvas1.create_text(
-      170.0,
+#   subcanvas1.create_text(
+#       170.0,
+#       155.0,
+#       anchor="nw",
+#       text="Max",
+#       fill="#10203F",
+#       font=("Roboto", 14 * -1)
+#   )
+#   frangi_max_spinbox = Spinbox(
+#       subwindow,
+#       from_=1,
+#       to=10,
+#       width=2,
+#       textvariable=frangi_max_var,
+#       bg=subwindow_bg_colour,
+#       fg=text_colour,
+#       font=("Roboto", 12 * -1),
+#       bd=0.5,                # removes the border thickness
+#       highlightthickness=0,  # removes the focus highlight border
+#   )
+#   frangi_max_spinbox.place(
+#       x=210.0,
+#       y=155.0
+#   )
+
+  # Frangi sigmas label
+  frangi_sigmas_label = subcanvas1.create_text(
+      155.0,
       155.0,
       anchor="nw",
-      text="Max",
+      text="Sigmas",
       fill="#10203F",
       font=("Roboto", 14 * -1)
   )
-  frangi_max_spinbox = Spinbox(
+  frangi_sigmas_entry = Entry(
       subwindow,
-      from_=1,
-      to=10,
-      width=2,
-      textvariable=frangi_max_var,
+      textvariable=frangi_sigmas_var,
       bg=subwindow_bg_colour,
       fg=text_colour,
       font=("Roboto", 12 * -1),
-      bd=0.5,                # removes the border thickness
-      highlightthickness=0,  # removes the focus highlight border
+      bd=0.5,
+      highlightthickness=0,
+      width=10
   )
-  frangi_max_spinbox.place(
+  frangi_sigmas_entry.place(
       x=210.0,
       y=155.0
+  )
+
+  # Frangi blobness label
+  frangi_blobness_label = subcanvas1.create_text(
+      155.0,
+      180.0,
+      anchor="nw",
+      text="Blobness",
+      fill="#10203F",
+      font=("Roboto", 14 * -1)
+  )
+  frangi_blobness_entry = Entry(
+      subwindow,
+      textvariable=frangi_blobness_var,
+      bg=subwindow_bg_colour,
+      fg=text_colour,
+      font=("Roboto", 12 * -1),
+      bd=0.5,
+      highlightthickness=0,
+      width=10
+  )
+  frangi_blobness_entry.place(
+      x=210.0,
+      y=180.0
+  )
+
+  # Frangi contrast label
+  frangi_contrast_label = subcanvas1.create_text(
+      155.0,
+      205.0,
+      anchor="nw",
+      text="Contrast * Max(S)",
+      fill="#10203F",
+      font=("Roboto", 14 * -1)
+  )
+  frangi_contrast_entry = Entry(
+      subwindow,
+      textvariable=frangi_contrast_var,
+      bg=subwindow_bg_colour,
+      fg=text_colour,
+      font=("Roboto", 12 * -1),
+      bd=0.5,
+      highlightthickness=0,
+      width=10
+  )
+  frangi_contrast_entry.place(
+      x=210.0,
+      y=205.0
   )
 
   # Jerman filter
@@ -277,7 +361,7 @@ def subwindow1(canvas):
 
   jerman_sigmas_label = subcanvas1.create_text(
       155.0,
-      185.0,
+      185.0 + 60,
       anchor="nw",
       text="Sigmas",
       fill="#10203F",
@@ -295,12 +379,12 @@ def subwindow1(canvas):
   )
   jerman_sigmas_entry.place(
       x=210.0,
-      y=185.0
+      y=185.0 + 60
   )
 
   jerman_tau_label = subcanvas1.create_text(
       170.0,
-      210.0,
+      210.0 + 60,
       anchor="nw",
       text="Tau",
       fill="#10203F",
@@ -321,7 +405,7 @@ def subwindow1(canvas):
   )
   jerman_tau_spinbox.place(
       x=210.0,
-      y=210.0
+      y=210.0 + 60
   )
 
   button1 = ctk.CTkButton(subwindow, text="Image Subset",

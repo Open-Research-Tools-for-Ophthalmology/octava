@@ -807,8 +807,11 @@ class BiomarkerAnalyzer:
         # Function parameters (Frangi, MedFilt, etc.)
         param_stats = {
             "MedFilt_Kernel": int(canvas.kernel_size.get()) if canvas.med_filt_bool.get() else "N/A",
-            "Frangi_sigma_min": int(canvas.frangi_min.get()) if canvas.frangi_bool.get() else "N/A",
-            "Frangi_sigma_max": int(canvas.frangi_max.get()) if canvas.frangi_bool.get() else "N/A",
+            # "Frangi_sigma_min": int(canvas.frangi_min.get()) if canvas.frangi_bool.get() else "N/A",
+            # "Frangi_sigma_max": int(canvas.frangi_max.get()) if canvas.frangi_bool.get() else "N/A",
+            "Frangi_sigmas": ",".join(s.strip() for s in canvas.frangi_sigmas.get().split(',')) if canvas.frangi_bool.get() else "N/A",
+            "Frangi_blobness": canvas.frangi_blobness.get() if canvas.frangi_bool.get() else "N/A",
+            "Frangi_contrast": canvas.frangi_contrast.get() if canvas.frangi_bool.get() else "N/A",
             "Jerman_sigmas": ",".join(s.strip() for s in canvas.jerman_sigmas.get().split(',')) if canvas.jerman_bool.get() else "N/A",
             "Binarization": "Fuzzy means", # We don't have anything else besides FUZZY means yet
             "TwigSize": int(canvas.twig_size.get()),

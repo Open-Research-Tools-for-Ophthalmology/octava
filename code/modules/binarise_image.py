@@ -33,11 +33,16 @@ def binarise_image(canvas: Canvas, display:bool=True):
 
     # --- Apply Frangi filter (default to true)---
     if canvas.frangi_bool.get():
+        # opts = {
+        #     'sigmarange' : (canvas.frangi_min.get(), canvas.frangi_max.get()),
+        #     'sigmastepsize': 2,
+        #     'correctionconst1': 0.8,
+        #     'correctionconst2': 15
+        # }
         opts = {
-            'sigmarange' : (canvas.frangi_min.get(), canvas.frangi_max.get()),
-            'sigmastepsize': 2,
-            'correctionconst1': 0.8,
-            'correctionconst2': 15
+            'sigmas': [float(s.strip()) for s in canvas.frangi_sigmas.get().split(',')],
+            'correctionconst1': canvas.frangi_blobness.get(),
+            'correctionconst2': canvas.frangi_contrast.get()
         }
         img = frangi_2Dfilter(img, opts)
 

@@ -243,25 +243,45 @@ def binarise_onh_image(canvas, display: bool = True):
 
     if use_frangi or use_jerman:
         if use_frangi:
-            frangi_min_var = getattr(
+            # frangi_min_var = getattr(
+            #     canvas,
+            #     "onh_frangi_min",
+            #     getattr(canvas, "frangi_min", None),
+            # )
+            # frangi_max_var = getattr(
+            #     canvas,
+            #     "onh_frangi_max",
+            #     getattr(canvas, "frangi_max", None),
+            # )
+            frangi_sigmas_var = getattr(
                 canvas,
-                "onh_frangi_min",
-                getattr(canvas, "frangi_min", None),
+                "onh_frangi_sigmas",
+                getattr(canvas, "frangi_sigmas", None),
             )
-            frangi_max_var = getattr(
+            frangi_blobness_var = getattr(
                 canvas,
-                "onh_frangi_max",
-                getattr(canvas, "frangi_max", None),
+                "onh_frangi_blobness",
+                getattr(canvas, "frangi_blobness", None),
+            )
+            frangi_contrast_var = getattr(
+                canvas,
+                "onh_frangi_contrast",
+                getattr(canvas, "frangi_contrast", None),
             )
 
-            frangi_min = int(frangi_min_var.get()) if frangi_min_var is not None else 1
-            frangi_max = int(frangi_max_var.get()) if frangi_max_var is not None else 4
-            if frangi_max < frangi_min:
-                frangi_min, frangi_max = frangi_max, frangi_min
+            # frangi_min = int(frangi_min_var.get()) if frangi_min_var is not None else 1
+            # frangi_max = int(frangi_max_var.get()) if frangi_max_var is not None else 4
+                # if frangi_max < frangi_min:
+                #     frangi_min, frangi_max = frangi_max, frangi_min
 
+            # frangi_opts = {
+            #     "sigmarange": (frangi_min, frangi_max),
+            #     "sigmastepsize": 1,
+            #     "correctionconst1": 0.8,
+            #     "correctionconst2": 15,
+            # }
             frangi_opts = {
-                "sigmarange": (frangi_min, frangi_max),
-                "sigmastepsize": 1,
+                "sigmas": tuple(float(s.strip()) for s in frangi_sigmas_var.get().split(',')),
                 "correctionconst1": 0.8,
                 "correctionconst2": 15,
             }

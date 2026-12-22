@@ -125,6 +125,7 @@ def fuzzy_thresholding(X:np.ndarray, nth:int, w:int) -> np.ndarray:
 
     # Fuzzy C-means clustering
     data = gX.flatten()[np.newaxis, :]
+    data = data[:, ::100] # Sample every 100 pixels for clustering
     cntr, u, _, _, _, _, _ = cmeans(data, nth, 2, error=1e-5, maxiter=100)
     Xfcm = np.sort(cntr.flatten())
 

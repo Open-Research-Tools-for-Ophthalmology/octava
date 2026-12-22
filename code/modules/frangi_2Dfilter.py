@@ -94,13 +94,13 @@ def frangi_2Dfilter(X: np.ndarray, opts: dict) -> np.ndarray:
     Exact Python translation of frangi_2Dfilter.m.
     """
     # Generate sigmas inclusive of the upper bound, like MATLAB's a:b:c
-    sigmas = np.arange(opts['sigmarange'][0],
-                       opts['sigmarange'][1] + 1,
-                       opts['sigmastepsize'])
-    sigmas = np.sort(sigmas)
+    # sigmas = np.arange(opts['sigmarange'][0],
+    #                    opts['sigmarange'][1] + 1,
+    #                    opts['sigmastepsize'])
+    # sigmas = np.sort(sigmas)
+    sigmas = opts['sigmas']
 
-    beta = 2.0 * (opts['correctionconst1'] ** 2)
-    c    = 2.0 * (opts['correctionconst2'] ** 2)
+    b_denom = 2.0 * (opts['correctionconst1'] ** 2)
 
     h, w = X.shape
     filtX_persigma = np.zeros((h, w, len(sigmas)))
@@ -131,7 +131,17 @@ def frangi_2Dfilter(X: np.ndarray, opts: dict) -> np.ndarray:
         m1[m1 == 0] = np.finfo(np.float64).eps
         mratio = (m2 / m1)**2  # minor / major as in MATLAB
 
-        Xfiltered = np.exp(-mratio / beta) * (1.0 - np.exp(-(m1**2 + m2**2) / c))
+        # c = 2.0 * (opts['correctionconst2'] ** 2)
+        # print(f"Sigma: {sigma}, beta: {opts['correctionconst1']}, b_denom: 2 * ({opts['correctionconst1']} ** 2) = {b_denom}, c: {opts['correctionconst2']}, c_denom: 2 * ({opts['correctionconst2']} ** 2) = {c}")
+        # Xfiltered = np.exp(-mratio / b_denom) * (1.0 - np.exp(-(m1**2 + m2**2) / c))
+
+        s = np.sqrt(m1**2 + m2**2) # s value per pixel
+        s_max = np.max(s) # max s across all pixels
+        c = opts['correctionconst2'] * s_max
+        c_denom = 2 * (c ** 2)
+
+        print(f"Sigma: {sigma}, s_max: {s_max}, b: {opts['correctionconst1']}, b_denom: 2 * ({opts['correctionconst1']} ** 2) = {b_denom}, c: {opts['correctionconst2']} * s_max = {c}, c_denom: 2 * ({c} ** 2) = {c_denom}")
+        Xfiltered = np.exp(-mratio / b_denom) * (1.0 - np.exp(-s**2 / c_denom))
 
         # Suppress bright ridges: zero response where major eigenvalue > 0
         Xfiltered[m1 > 0] = 0.0

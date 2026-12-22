@@ -13,16 +13,22 @@ class GUIConfig:
     image_size: float = 3.0
     
     frangi_bool: int = 1
-    frangi_min: int = 1
-    frangi_max: int = 4
+    # frangi_min: int = 1
+    # frangi_max: int = 4
+    frangi_sigmas: str = "1, 3"
+    frangi_blobness: float = 0.8
+    frangi_contrast: float = 0.2
 
     jerman_bool: int = 0
     jerman_sigmas: str = "1, 2, 3, 4, 5"
     jerman_tau: float = 1.00
 
     onh_frangi_bool: int = 1
-    onh_frangi_min: int = 1
-    onh_frangi_max: int = 4
+    # onh_frangi_min: int = 1
+    # onh_frangi_max: int = 4
+    onh_frangi_sigmas: str = "1, 3"
+    onh_frangi_blobness: float = 0.8
+    onh_frangi_contrast: float = 0.2
     onh_large_vessel_threshold_um: float = 60.0
 
     med_filt_bool: int = 0
